@@ -19,10 +19,13 @@ Full usage, options, and reference at **README.md**.
 | alpha | 10 Hz | Relaxed focus |
 | beta | 20 Hz | Concentration |
 | gamma | 40 Hz | Peak cognition |
-| theta-gamma | 6 + 40 Hz | Alert meditation (CFC) |
-| delta-gamma | 2 + 40 Hz | Sleep + memory (CFC) |
-| alpha-gamma | 10 + 40 Hz | Flow state (CFC) |
-| theta-beta | 6 + 18 Hz | Attention (CFC) |
+
+| Preset | Beat + f_hi | hi_mode | hi_mix | phase_offset | Use case |
+|--------|-------------|---------|--------|-------------|----------|
+| theta-gamma | 6 + 40 Hz | iso | 0.1 | 180° | Alert meditation (CFC) |
+| delta-gamma | 2 + 40 Hz | iso | 0.1 | 180° | Sleep + memory (CFC) |
+| alpha-gamma | 10 + 40 Hz | iso | 0.5 | 0° | Flow state (CFC) |
+| theta-beta | 6 + 18 Hz | binaural | 0.5 | 0° | Attention (CFC) |
 
 ## Architecture
 

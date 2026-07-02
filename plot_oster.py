@@ -62,7 +62,7 @@ for label, y0, y1, color in bands:
                 va="center", ha="right", fontweight="bold")
 
 # Annotate our default carriers
-defaults = [(200, "Low carrier\n(200 Hz)", 40, 2), (400, "High carrier\n(400 Hz)", -120, -3)]
+defaults = [(216, "Low carrier\n(216 Hz)", 40, 2), (432, "High carrier\n(432 Hz)", -120, -3)]
 for x, label, dx, dy in defaults:
     y = np.interp(x, carriers, beats)
     ax.axvline(x, ymax=y / y_limit, linestyle="--", color="gray", linewidth=0.8)

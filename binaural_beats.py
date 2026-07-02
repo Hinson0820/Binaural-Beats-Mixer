@@ -1,5 +1,6 @@
 import argparse
 import json
+import sys
 import wave
 from pathlib import Path
 import numpy as np
@@ -13,10 +14,10 @@ PRESETS = {
     "alpha": {"beat": 10},
     "beta": {"beat": 20},
     "gamma": {"beat": 40},
-    "theta-gamma": {"beat": 6, "f_hi": 40},
-    "delta-gamma": {"beat": 2, "f_hi": 40},
-    "alpha-gamma": {"beat": 10, "f_hi": 40},
-    "theta-beta": {"beat": 6, "f_hi": 18},
+    "theta-gamma": {"beat": 6, "f_hi": 40, "hi_mode": "iso", "hi_mix": 0.1, "phase_offset": 180},
+    "delta-gamma": {"beat": 2, "f_hi": 40, "hi_mode": "iso", "hi_mix": 0.1, "phase_offset": 180},
+    "alpha-gamma": {"beat": 10, "f_hi": 40, "hi_mode": "iso", "hi_mix": 0.5, "phase_offset": 0},
+    "theta-beta": {"beat": 6, "f_hi": 18, "hi_mode": "binaural", "hi_mix": 0.5, "phase_offset": 0},
 }
 
 
@@ -33,8 +34,8 @@ def _accumulate_phase(phi_start, freq, sr):
 
 
 def generate(carrier, beat, duration, sr, amplitude, fade,
-             f_hi=None, hi_mode="binaural", mod_depth=0.5, hi_carrier=400,
-             hi_mix=0.5, iso_depth=1.0, phase_offset=0.0):
+             f_hi=None, hi_mode="binaural", mod_depth=0.5, hi_carrier=432,
+              hi_mix=0.2, iso_depth=0.9, phase_offset=0.0):
     n = int(sr * duration)
     fade_n = min(int(fade * sr), n // 2)
     is_cfc = f_hi is not None and f_hi > 0
@@ -200,7 +201,7 @@ def generate_session(segments, crossfade, sr, amplitude, fade):
         hi_mode_arr = seg_val_cat("hi_mode", seg_idx)
         vol_arr = seg_val_snap("volume", seg_idx, default=amplitude)
         iso_depth_arr = seg_val_snap("iso_depth", seg_idx, default=1.0)
-        phase_offset_arr = np.deg2rad(seg_val(t, seg_idx, "phase_offset", default=0.0))
+        phase_offset_arr = np.deg2rad(seg_val(t, seg_idx, "phase_offset"))
 
         phi_c, phi_c_end = _accumulate_phase(phi_carrier, carrier_arr, sr)
         phi_b, phi_b_end = _accumulate_phase(phi_beat, beat_arr / 2, sr)
@@ -276,7 +277,7 @@ def parse_args():
         help="Preset (overrides --beat, and --f-hi if preset includes it)"
     )
     parser.add_argument(
-        "-c", "--carrier", type=float, default=200, help="Center carrier frequency (Hz)"
+        "-c", "--carrier", type=float, default=216, help="Center carrier frequency (Hz)"
     )
     parser.add_argument(
         "-b", "--beat", type=float, default=10, help="Beat frequency (Hz)"
@@ -289,7 +290,7 @@ def parse_args():
         help="Output filename (saved in output/)"
     )
     parser.add_argument(
-        "-v", "--volume", type=float, default=0.2, help="Amplitude 0–1"
+        "-v", "--volume", type=float, default=0.01, help="Amplitude 0–1"
     )
     parser.add_argument(
         "-f", "--fade", type=float, default=0.5,
@@ -308,16 +309,16 @@ def parse_args():
         help="Modulation depth 0–1 for CFC envelope"
     )
     parser.add_argument(
-        "--hi-carrier", type=float, default=400,
+        "--hi-carrier", type=float, default=432,
         help="Carrier frequency for the high layer (Hz)"
     )
     parser.add_argument(
-        "--hi-mix", type=float, default=0.5,
+        "--hi-mix", type=float, default=0.2,
         help="High layer mix ratio 0–1 — lower = quieter high part"
     )
     parser.add_argument(
-        "--iso-depth", type=float, default=1.0,
-        help="Isochronic pulse depth 0–1 — 1=fully mutes between pulses, 0=no pulse (default: 1.0)"
+        "--iso-depth", type=float, default=0.9,
+        help="Isochronic pulse depth 0–1 — 1=fully mutes between pulses, 0=no pulse (default: 0.9)"
     )
     parser.add_argument(
         "--phase-offset", type=float, default=0,
@@ -540,25 +541,37 @@ def main():
             p = PRESETS[args.preset]
             beat = p["beat"]
             f_hi = p.get("f_hi", args.f_hi)
+            hi_mode = p.get("hi_mode", args.hi_mode)
+            hi_mix = p.get("hi_mix", args.hi_mix)
+            phase_offset = p.get("phase_offset", args.phase_offset)
+            if "--hi-mode" in sys.argv:
+                hi_mode = args.hi_mode
+            if "--hi-mix" in sys.argv:
+                hi_mix = args.hi_mix
+            if "--phase-offset" in sys.argv:
+                phase_offset = args.phase_offset
         else:
             beat = args.beat
             f_hi = args.f_hi
+            hi_mode = args.hi_mode
+            hi_mix = args.hi_mix
+            phase_offset = args.phase_offset
 
         label = f"binaural beat @ {beat} Hz"
         if f_hi:
-            if args.hi_mode == "iso":
+            if hi_mode == "iso":
                 label += f" + iso CFC @ {f_hi} Hz (iso-depth {args.iso_depth}, mod-depth {args.mod_depth}"
             else:
                 label += f" + binaural CFC @ {f_hi} Hz (depth {args.mod_depth}"
-            if args.phase_offset:
-                label += f", phase-offset {args.phase_offset} deg"
+            if phase_offset:
+                label += f", phase-offset {phase_offset} deg"
             label += ")"
 
         print(f"Generating {args.duration}s {label}...")
         chunks = generate(
             args.carrier, beat, args.duration, SAMPLE_RATE, args.volume, args.fade,
-            f_hi, args.hi_mode, args.mod_depth, args.hi_carrier, args.hi_mix,
-            args.iso_depth, args.phase_offset
+            f_hi, hi_mode, args.mod_depth, args.hi_carrier, hi_mix,
+            args.iso_depth, phase_offset
         )
         write_wav(str(out), chunks, SAMPLE_RATE)
         print(f"Wrote {out}")
@@ -567,13 +580,13 @@ def main():
             "beat": beat,
             "carrier": args.carrier,
             "f_hi": f_hi,
-            "hi_mode": args.hi_mode,
+            "hi_mode": hi_mode,
             "mod_depth": args.mod_depth,
             "hi_carrier": args.hi_carrier,
-            "hi_mix": args.hi_mix,
+            "hi_mix": hi_mix,
             "volume": args.volume,
             "iso_depth": args.iso_depth,
-            "phase_offset": args.phase_offset,
+            "phase_offset": phase_offset,
             "duration": args.duration,
             "desc": label,
         }]
