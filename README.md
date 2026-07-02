@@ -236,16 +236,6 @@ Transitions between CFC and non-CFC segments: `f_hi` sweeps to or from 0,
 and the gain normalizer adjusts automatically (when `hi_mix` = 0 the CFC
 formula collapses to simple binaural).
 
-### Examples
-
-```powershell
-# 20-minute progressive session
-python binaural_beats.py --session-file sessions/meditation.json -o progressive.wav
-
-# Faster transitions
-python binaural_beats.py --session-file session.json --crossfade 5 -o quick.wav
-```
-
 ## Presets
 
 ### Simple presets
