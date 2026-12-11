@@ -1,7 +1,7 @@
 [project]
 name = "binaural-beats-mixer"
 version = "0.2"
-description = "Add your description here"
+description = "Offline binaural beat and cross-frequency coupled (CFC) audio generator with multi-segment sessions, isochronic pulsing, and waveform visualization."
 readme = "README.md"
 authors = [
     { name = "Hinson Leung", email = "mlghinson0820@gmail.com" }
