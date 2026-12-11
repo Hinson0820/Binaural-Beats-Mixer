@@ -12,7 +12,7 @@ Both tone layers are normalized so their combined peak amplitude never exceeds $
 
 $$\text{norm} = \frac{1}{(1 - m) + m(1 + d)} = \frac{1}{1 + m \cdot d}$$
 
-$$g_{\text{lo}} = A(1 - m)\cdot\text{norm}, \qquad g_{\text{hi}} = A\,m\cdot\text{norm}$$
+$$g_{\text{lo}} = A(1 - m)\cdot\text{norm}, \qquad g_{\text{hi}} = A\thinspace m\cdot\text{norm}$$
 
 When $m = 0$, $g_{\text{lo}} = A$ and $g_{\text{hi}} = 0$, collapsing cleanly to the low layer alone.
 
@@ -22,7 +22,7 @@ When $m = 0$, $g_{\text{lo}} = A$ and $g_{\text{hi}} = 0$, collapsing cleanly to
 
 For instantaneous carrier frequency $f_c(t)$ (`carrier_freq`) and beat frequency $f_b(t)$ (`beat_freq`), phases are integrated continuously across chunks and segments to prevent clicks during parameter sweeps:
 
-$$\phi_c(t) = 2\pi \int_0^t f_c(\tau)\,d\tau, \qquad \phi_b(t) = 2\pi \int_0^t \frac{f_b(\tau)}{2}\,d\tau$$
+$$\phi_c(t) = 2\pi \int_0^t f_c(\tau)\thinspace d\tau, \qquad \phi_b(t) = 2\pi \int_0^t \frac{f_b(\tau)}{2}\thinspace d\tau$$
 
 In discrete time at sample rate $f_s$, $\phi_b$ tracks the half-beat phase so that both `binaural` ($\phi_b$) and full-beat waveforms ($2\phi_b$) remain phase-locked even if `low_mode` switches across segments.
 
@@ -38,7 +38,7 @@ Let $d_{\text{lo}}$ be `low_iso_depth` if set, otherwise `iso_depth`.
 
 - **`iso` mode** (isochronic pulse; speaker-friendly):
   $$P_{\text{lo}}(t) = (1 - d_{\text{lo}}) + \frac{d_{\text{lo}}}{2}\bigl(1 + \sin 2\phi_b(t)\bigr)$$
-  $$L_{\text{lo}}(t) = R_{\text{lo}}(t) = g_{\text{lo}}\,P_{\text{lo}}(t)\sin\bigl(\phi_c(t)\bigr)$$
+  $$L_{\text{lo}}(t) = R_{\text{lo}}(t) = g_{\text{lo}}\thinspace P_{\text{lo}}(t)\sin\bigl(\phi_c(t)\bigr)$$
 
 ---
 
@@ -46,7 +46,7 @@ Let $d_{\text{lo}}$ be `low_iso_depth` if set, otherwise `iso_depth`.
 
 Using the accumulated full-beat phase $2\phi_b(t)$ keeps the modulation locked to the slow rhythm across crossfades:
 
-$$E(t) = 1 + d \cos\bigl(2\phi_b(t) + \theta_0\bigr), \qquad \theta_0 = \frac{\pi}{180}\,\text{phase\_offset}^\circ$$
+$$E(t) = 1 + d \cos\bigl(2\phi_b(t) + \theta_0\bigr), \qquad \theta_0 = \frac{\pi}{180}\thinspace\text{phase-offset}^\circ$$
 
 At $\theta_0 = 0^\circ$, high-layer bursts peak alongside the low-layer beat peaks; at $\theta_0 = 180^\circ$, they peak in the beat troughs.
 
@@ -54,16 +54,16 @@ At $\theta_0 = 0^\circ$, high-layer bursts peak alongside the low-layer beat pea
 
 ## 5. High Layer (`--high-mode`)
 
-Let $\phi_{hc}(t) = 2\pi \int_0^t f_{hc}(\tau)\,d\tau$ be the high-layer carrier phase (`high_carrier_freq`), $f_{\text{hi}}(t)$ be `high_beat_or_freq` (`--high-beat-freq` / `--high-freq`), and $d_{\text{hi}}$ be `high_iso_depth` if set, otherwise `iso_depth`.
+Let $\phi_{hc}(t) = 2\pi \int_0^t f_{hc}(\tau)\thinspace d\tau$ be the high-layer carrier phase (`high_carrier_freq`), $f_{\text{hi}}(t)$ be `high_beat_or_freq` (`--high-beat-freq` / `--high-freq`), and $d_{\text{hi}}$ be `high_iso_depth` if set, otherwise `iso_depth`.
 
 - **`binaural` mode** (best for $f_{\text{hi}} \le 30\text{ Hz}$):
-  $$\phi_{hb}(t) = 2\pi \int_0^t \frac{f_{\text{hi}}(\tau)}{2}\,d\tau$$
-  $$L_{\text{hi}}(t) = g_{\text{hi}}\,E(t)\sin\bigl(\phi_{hc}(t) - \phi_{hb}(t)\bigr), \qquad R_{\text{hi}}(t) = g_{\text{hi}}\,E(t)\sin\bigl(\phi_{hc}(t) + \phi_{hb}(t)\bigr)$$
+  $$\phi_{hb}(t) = 2\pi \int_0^t \frac{f_{\text{hi}}(\tau)}{2}\thinspace d\tau$$
+  $$L_{\text{hi}}(t) = g_{\text{hi}}\thinspace E(t)\sin\bigl(\phi_{hc}(t) - \phi_{hb}(t)\bigr), \qquad R_{\text{hi}}(t) = g_{\text{hi}}\thinspace E(t)\sin\bigl(\phi_{hc}(t) + \phi_{hb}(t)\bigr)$$
 
 - **`iso` mode** (recommended for gamma $40\text{ Hz+}$):
-  $$\phi_{hp}(t) = 2\pi \int_0^t f_{\text{hi}}(\tau)\,d\tau$$
+  $$\phi_{hp}(t) = 2\pi \int_0^t f_{\text{hi}}(\tau)\thinspace d\tau$$
   $$P_{\text{hi}}(t) = (1 - d_{\text{hi}}) + \frac{d_{\text{hi}}}{2}\bigl(1 + \sin\phi_{hp}(t)\bigr)$$
-  $$L_{\text{hi}}(t) = R_{\text{hi}}(t) = g_{\text{hi}}\,E(t)\,P_{\text{hi}}(t)\sin\bigl(\phi_{hc}(t)\bigr)$$
+  $$L_{\text{hi}}(t) = R_{\text{hi}}(t) = g_{\text{hi}}\thinspace E(t)\thinspace P_{\text{hi}}(t)\sin\bigl(\phi_{hc}(t)\bigr)$$
 
   At `iso_depth = 0.9` (default), $P(t) \in [0.1, 1.0]$; at `1.0`, it fully mutes between pulses; at `0.0`, pulsing is disabled.
 
@@ -73,11 +73,11 @@ Let $\phi_{hc}(t) = 2\pi \int_0^t f_{hc}(\tau)\,d\tau$ be the high-layer carrier
 
 Uncorrelated stereo white noise $w_L(t), w_R(t) \sim \mathcal{N}(0, 1)$ is filtered continuously across chunks using Overlap-Add FFT convolution with a Hann-windowed linear-phase FIR kernel $h$ ($4096$ taps):
 
-$$|H(f)| \propto \frac{1}{\sqrt{\max(f,\, 20\text{ Hz})}}$$
+$$|H(f)| \propto \frac{1}{\sqrt{\max(f, 20\text{ Hz})}}$$
 
 normalized such that $\sqrt{\sum h[n]^2} = 0.25$ (keeping ~99.99% of sample peaks within $[-1, 1]$ at full scale). With $g_{\text{noise}}(t)$ = `--pink-noise`:
 
-$$L_{\text{noise}}(t) = g_{\text{noise}}(t)\,(w_L * h)(t), \qquad R_{\text{noise}}(t) = g_{\text{noise}}(t)\,(w_R * h)(t)$$
+$$L_{\text{noise}}(t) = g_{\text{noise}}(t)\thinspace (w_L * h)(t), \qquad R_{\text{noise}}(t) = g_{\text{noise}}(t)\thinspace (w_R * h)(t)$$
 
 ---
 
@@ -85,11 +85,11 @@ $$L_{\text{noise}}(t) = g_{\text{noise}}(t)\,(w_L * h)(t), \qquad R_{\text{noise
 
 All active layers are summed, shaped by the raised-cosine fade window $w(t)$ of length $T_{\text{fade}}$ (`--fade-time`, clamped to $T / 2$), clipped to $[-1, 1]$, and quantized to 16-bit stereo PCM:
 
-$$w_{\text{in}}(t) = \tfrac{1}{2}\!\left(1 - \cos\frac{\pi t}{T_{\text{fade}}}\right), \qquad w_{\text{out}}(t) = \tfrac{1}{2}\!\left(1 + \cos\frac{\pi (t - (T - T_{\text{fade}}))}{T_{\text{fade}}}\right)$$
+$$w_{\text{in}}(t) = \tfrac{1}{2}\left(1 - \cos\frac{\pi t}{T_{\text{fade}}}\right), \qquad w_{\text{out}}(t) = \tfrac{1}{2}\left(1 + \cos\frac{\pi (t - (T - T_{\text{fade}}))}{T_{\text{fade}}}\right)$$
 
-$$L(t) = \operatorname{clip}\Bigl(w(t)\bigl(L_{\text{lo}}(t) + L_{\text{hi}}(t) + L_{\text{noise}}(t)\bigr),\, -1,\, 1\Bigr)$$
+$$L(t) = \mathrm{clip}\Bigl(w(t)\bigl(L_{\text{lo}}(t) + L_{\text{hi}}(t) + L_{\text{noise}}(t)\bigr),\thinspace -1,\thinspace 1\Bigr)$$
 
-$$R(t) = \operatorname{clip}\Bigl(w(t)\bigl(R_{\text{lo}}(t) + R_{\text{hi}}(t) + R_{\text{noise}}(t)\bigr),\, -1,\, 1\Bigr)$$
+$$R(t) = \mathrm{clip}\Bigl(w(t)\bigl(R_{\text{lo}}(t) + R_{\text{hi}}(t) + R_{\text{noise}}(t)\bigr),\thinspace -1,\thinspace 1\Bigr)$$
 
 ---
 
