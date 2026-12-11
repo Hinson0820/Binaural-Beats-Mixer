@@ -1,0 +1,29 @@
+[project]
+name = "binaural-beats-mixer"
+version = "0.2"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Hinson Leung", email = "mlghinson0820@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "numpy>=2.5.5",
+]
+
+[project.scripts]
+binaural-beats-mixer = "binaural_beats_mixer.cli:main"
+
+[project.optional-dependencies]
+viz = [
+    "matplotlib>=3.11.2",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

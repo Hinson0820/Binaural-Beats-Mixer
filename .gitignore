@@ -1,3 +1,5 @@
+.venv/
+
 output/
 sessions/
 __pycache__/
