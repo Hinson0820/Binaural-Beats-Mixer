@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from .audio_io import read_wav
+from .audio_io import read_audio
 from .models import SessionConfig
 from .synth import render_segment_window
 
@@ -66,7 +66,7 @@ def plot_visualize(wav_path: str | Path, session: SessionConfig) -> Path | None:
     wav_path = Path(wav_path)
     sample_rate = session.sample_rate
     segments = session.segments
-    segment_lengths = [int(sample_rate * segment.duration) for segment in segments]
+    segment_lengths = session.segment_lengths
     segment_limits = np.cumsum([0, *segment_lengths])
 
     wav_data: np.ndarray | None = None
@@ -139,7 +139,7 @@ def plot_visualize(wav_path: str | Path, session: SessionConfig) -> Path | None:
             )
         else:
             if wav_data is None:
-                wav_data, _ = read_wav(wav_path)
+                wav_data, _ = read_audio(wav_path)
             signal = wav_data[global_lo:global_hi, 0] + wav_data[global_lo:global_hi, 1]
             env = _envelope(signal, seg.carrier_freq, sample_rate)
             _plot_layer(
@@ -155,7 +155,7 @@ def plot_visualize(wav_path: str | Path, session: SessionConfig) -> Path | None:
                 fill=True,
             )
 
-        title = seg.desc or f"seg {i}"
+        title = session.segment_labels[i]
         parts = [f"beat={seg.beat_freq}Hz", f"carrier={seg.carrier_freq}Hz"]
         if seg.is_cross_freq_coupled:
             parts.append(f"{seg.high_mode} {seg.high_beat_or_freq}Hz")

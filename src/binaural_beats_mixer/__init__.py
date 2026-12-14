@@ -1,5 +1,5 @@
 from .models import CHUNK_SIZE, SAMPLE_RATE, SegmentConfig, SessionConfig
-from .presets import PRESETS, resolve_segment_config
+from .presets import PRESETS
 
 __all__ = [
     "CHUNK_SIZE",
@@ -7,9 +7,4 @@ __all__ = [
     "SAMPLE_RATE",
     "SegmentConfig",
     "SessionConfig",
-    "resolve_segment_config",
 ]
-
-
-def main() -> None:
-    print("Hello from binaural-beats-mixer!")

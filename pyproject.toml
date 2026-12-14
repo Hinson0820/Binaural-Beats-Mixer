@@ -1,6 +1,6 @@
 [project]
 name = "binaural-beats-mixer"
-version = "0.2"
+version = "0.3"
 description = "Offline binaural beat and cross-frequency coupled (CFC) audio generator with multi-segment sessions, isochronic pulsing, and waveform visualization."
 readme = "README.md"
 authors = [
@@ -9,21 +9,34 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "numpy>=2.5.5",
+    "pyyaml>=6.0",
+    "soundfile>=0.13",
 ]
 
 [project.scripts]
-binaural-beats-mixer = "binaural_beats_mixer.cli:main"
+binaural-beats-mixer = "binaural_beats_mixer.main:main"
 
 [project.optional-dependencies]
 viz = [
     "matplotlib>=3.11.2",
+]
+play = [
+    "sounddevice>=0.5",
 ]
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
 build-backend = "uv_build"
 
+[tool.ruff.lint]
+# Pin ruff's classic default rule set: newer ruff versions enable more rules by
+# default (e.g. TRY004), and this project deliberately raises ValueError for all
+# config validation, including wrong-typed YAML/CLI values.
+select = ["E4", "E7", "E9", "F"]
+
 [dependency-groups]
 dev = [
+    "pyright>=1.1.414",
     "pytest>=9.2.0",
+    "ruff>=0.17.7",
 ]

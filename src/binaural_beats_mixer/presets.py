@@ -1,14 +1,7 @@
-from __future__ import annotations
-
-from collections.abc import Mapping
-from dataclasses import asdict
 from typing import Any
-
-from .models import SegmentConfig, validate_segment_keys
 
 PRESETS: dict[str, dict[str, Any]] = {
     # Simple presets
-    "epsilon": {"beat_freq": 0.5},
     "delta": {"beat_freq": 2.0},
     "deep-theta": {"beat_freq": 4.5},
     "theta": {"beat_freq": 6.0},
@@ -77,23 +70,8 @@ PRESETS: dict[str, dict[str, Any]] = {
 }
 
 
-def resolve_segment_config(
-    preset_name: str | None = None,
-    overrides: Mapping[str, Any] | None = None,
-) -> SegmentConfig:
-
-    merged: dict[str, Any] = asdict(SegmentConfig())
-
-    if preset_name is not None:
-        if preset_name not in PRESETS:
-            valid = ", ".join(PRESETS)
-            raise ValueError(f"Unknown preset {preset_name!r}. Available: {valid}")
-        merged.update(PRESETS[preset_name])
-
-    if overrides:
-        validate_segment_keys(overrides, context="overrides")
-        for key, value in overrides.items():
-            if value is not None:
-                merged[key] = value
-
-    return SegmentConfig(**merged)
+def get_preset(preset_name: str) -> dict[str, Any]:
+    if preset_name not in PRESETS:
+        valid = ", ".join(PRESETS)
+        raise ValueError(f"Unknown preset {preset_name!r}. Available: {valid}")
+    return PRESETS[preset_name]
