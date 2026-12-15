@@ -17,8 +17,12 @@ from binaural_beats_mixer.synth import (
 )
 
 
-def _render_all(session: SessionConfig, chunk_size: int) -> np.ndarray:
-    return np.concatenate(list(synthesize(session, chunk_size=chunk_size)), axis=0)
+def _render_all(
+    session: SessionConfig, chunk_size: int, seed: int | None = None
+) -> np.ndarray:
+    return np.concatenate(
+        list(synthesize(session, chunk_size=chunk_size, seed=seed)), axis=0
+    )
 
 
 def test_chunking_and_crossfade_are_chunk_size_invariant() -> None:
@@ -872,6 +876,96 @@ def test_high_burst_hands_over_silently_across_segments() -> None:
     merged = _render_all(session, chunk_size=44100)
     split = _render_all(session, chunk_size=22050)
     assert np.allclose(merged, split)
+
+
+def test_per_segment_crossfade_overrides_session() -> None:
+    # B owns a 1.5 s crossfade while the session default is 0.5 s. With the
+    # override the volume sweep is still in progress at 0.75 s into B; with
+    # the fallback it finished long ago.
+    first = SegmentConfig(duration=2.0, carrier_freq=200.0, beat_freq=6.0, volume=0.2)
+    second_override = SegmentConfig(
+        duration=2.0, carrier_freq=200.0, beat_freq=6.0, volume=0.8,
+        crossfade_time=1.5,
+    )
+    second_fallback = SegmentConfig(
+        duration=2.0, carrier_freq=200.0, beat_freq=6.0, volume=0.8
+    )
+    override_session = SessionConfig(
+        segments=(first, second_override), fade_time=0.0, crossfade_time=0.5
+    )
+    fallback_session = SessionConfig(
+        segments=(first, second_fallback), fade_time=0.0, crossfade_time=0.5
+    )
+    sr = override_session.sample_rate
+
+    override = _render_all(override_session, chunk_size=44100)
+    fallback = _render_all(fallback_session, chunk_size=44100)
+
+    # Mid-sweep: the override is still ramping (quieter than the finished
+    # fallback sweep).
+    assert _window_rms(override, sr, 2.7, 2.8) < _window_rms(fallback, sr, 2.7, 2.8) * 0.9
+
+    # After the override's window both renders are identical.
+    assert np.allclose(override[int(3.5 * sr):], fallback[int(3.5 * sr):])
+
+    # Chunk invariance through the per-segment window.
+    assert np.allclose(override, _render_all(override_session, chunk_size=1102))
+
+
+def test_crossfade_falls_back_to_session() -> None:
+    # crossfade_time=None on a segment renders identically to spelling out the
+    # session-level value explicitly.
+    first = SegmentConfig(duration=2.0, carrier_freq=200.0, beat_freq=6.0, volume=0.2)
+    implicit = SessionConfig(
+        segments=(
+            first,
+            SegmentConfig(duration=2.0, carrier_freq=200.0, beat_freq=6.0, volume=0.8),
+        ),
+        fade_time=0.0,
+        crossfade_time=0.5,
+    )
+    explicit = SessionConfig(
+        segments=(
+            first,
+            SegmentConfig(
+                duration=2.0, carrier_freq=200.0, beat_freq=6.0, volume=0.8,
+                crossfade_time=0.5,
+            ),
+        ),
+        fade_time=0.0,
+        crossfade_time=0.5,
+    )
+    assert np.allclose(
+        _render_all(implicit, chunk_size=44100), _render_all(explicit, chunk_size=44100)
+    )
+
+
+def test_crossfade_longer_than_segment_clamps() -> None:
+    # A 5 s crossfade into a 1 s segment clamps to the segment length: the
+    # render is bit-identical to declaring the 1 s crossfade explicitly. Both
+    # segments carry noise (different colors, same seed) so the noise blend
+    # window is exercised through the same clamp.
+    first = SegmentConfig(
+        duration=1.0, carrier_freq=200.0, beat_freq=6.0, volume=0.5,
+        pink_noise_volume=0.3, noise_exponent=1.0,
+    )
+
+    def second(crossfade: float) -> SegmentConfig:
+        return SegmentConfig(
+            duration=1.0, carrier_freq=300.0, beat_freq=6.0, volume=0.5,
+            pink_noise_volume=0.3, noise_exponent=2.0, crossfade_time=crossfade,
+        )
+
+    overhanging = SessionConfig(
+        segments=(first, second(5.0)), fade_time=0.0, crossfade_time=0.5
+    )
+    exact = SessionConfig(
+        segments=(first, second(1.0)), fade_time=0.0, crossfade_time=0.5
+    )
+    merged = _render_all(overhanging, chunk_size=44100, seed=42)
+    assert np.allclose(merged, _render_all(exact, chunk_size=44100, seed=42))
+    assert np.allclose(merged, _render_all(overhanging, chunk_size=1102, seed=42))
+    assert np.all(np.isfinite(merged))
 
 
 def test_segue_is_chunk_size_invariant() -> None:

@@ -115,7 +115,11 @@ $$R(t) = \mathrm{clip}\Bigl(w(t)\bigl(R_{\text{lo}}(t) + R_{\text{hi}}(t) + R_{\
 
 ### Segment transitions (crossfade window)
 
-At the start of segment $i > 0$, a crossfade window of length $T_x$ (`crossfade_time`) opens. With normalized position $u = t / T_x \in [0, 1)$:
+At the start of segment $i > 0$, a crossfade window opens. Its length is that segment's own `crossfade_time`, falling back to the session-level value when unset, and clamped to the segment's length in samples:
+
+$$T_x = \min\bigl(\mathrm{crossfade}(i) \cdot f_s,\; L_i\bigr) \text{ samples}$$
+
+With normalized position $u = t / T_x \in [0, 1)$:
 
 - **Compatible layers** (same mode and rendered shapes): a single rendering chain runs and continuous parameters sweep linearly from segment $i-1$ to $i$ across the window.
 - **Formula change**: parameter sweeps cannot smooth a formula change, so that layer **segues**. The previous component renders with its own held parameters, the new component with the new ones, both driven by a shared piecewise clock $f(t) = f_{i-1}$ for $u < \tfrac{1}{2}$ and $f_i$ for $u \ge \tfrac{1}{2}$, and weighted by raised-cosine half-windows:
@@ -124,7 +128,7 @@ At the start of segment $i > 0$, a crossfade window of length $T_x$ (`crossfade_
 
 $$w_{\text{out}}(u) = \tfrac{1}{2}\Bigl(1 + \cos\bigl(\pi \min(2u, 1)\bigr)\Bigr), \qquad w_{\text{in}}(u) = \tfrac{1}{2}\Bigl(1 - \cos\bigl(\pi \max(2u - 1, 0)\bigr)\Bigr)$$
 
-The dying side spans $u \in [0, \tfrac{1}{2})$ and the emerging side $u \in [\tfrac{1}{2}, 1)$; both are exactly zero at the handover, so the transition is click-free by construction. Because clocks and weights depend only on position $u$, segue output is bit-identical across chunk sizes. High-layer beat clocks follow each side's own mode scale during a high-layer segue (binaural reads the half-beat clock, iso pulses at the full rate). Known approximation: during a high-layer segue the dying CFC envelope reads the shared transitioning low-layer beat clock rather than holding its own. Background noise (§7) crossfades its color across the same window when both sides are audible, keeps the old color while fading out, and switches instantly when the other side is silent.
+The dying side spans $u \in [0, \tfrac{1}{2})$ and the emerging side $u \in [\tfrac{1}{2}, 1)$; both are exactly zero at the handover, so the transition is click-free by construction. The clamp guarantees this for any configured crossfade: $T_x \le L_i$ puts the dying side's fade-out ($u = \tfrac{1}{2}$) strictly inside the segment, so a previous side that is still sounding can never be hard-cut at the boundary. Because clocks and weights depend only on position $u$, segue output is bit-identical across chunk sizes. High-layer beat clocks follow each side's own mode scale during a high-layer segue (binaural reads the half-beat clock, iso pulses at the full rate). Known approximation: during a high-layer segue the dying CFC envelope reads the shared transitioning low-layer beat clock rather than holding its own. Background noise (§7) crossfades its color across the same window when both sides are audible, keeps the old color while fading out, and switches instantly when the other side is silent.
 
 ### Burst gating (high layer)
 

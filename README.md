@@ -92,12 +92,14 @@ uv run python -m binaural_beats_mixer [-h] [-p PRESET] [-c CARRIER_FREQ] [-b BEA
 | Option | Default | Description |
 | -------- | --------- | ------------- |
 | `--session-file` | — | Path to YAML (or legacy JSON) session file defining multiple segments |
-| `--crossfade` | `30` s | Transition duration at the start of each subsequent segment: parameters sweep linearly, or a changed layer segues (see [transition rules](docs/usage.md#segment-transitions)) |
+| `--crossfade` | `30` s | Default transition duration at the start of each subsequent segment (any segment may override with its own `crossfade_time`): parameters sweep linearly, or a changed layer segues (see [transition rules](docs/usage.md#segment-transitions)) |
 
 Session files are YAML. A bare list of segments still works (legacy JSON
 format); the full form adds a `defaults` block for values shared by all
 segments, plus session-level `fade_time` / `crossfade_time`. Precedence:
-per-segment values > CLI flags > `defaults` block > built-in defaults. See
+per-segment values > CLI flags > `defaults` block > built-in defaults; a
+segment's `crossfade_time` additionally falls back to the session-level value
+(and is clamped to the segment's length). See
 [Usage Reference](docs/usage.md#session-files) for the full field list and
 transition rules.
 
@@ -120,6 +122,7 @@ segments:
   - desc: deep sleep
     duration: 900
     beat_freq: 3
+    crossfade_time: 15  # longer fade into this segment only
 ```
 
 With a session file, the output defaults to `output/<session-stem>.flac`

@@ -1,6 +1,6 @@
 [project]
 name = "binaural-beats-mixer"
-version = "0.3.1"
+version = "0.3.2"
 description = "Offline binaural beat and cross-frequency coupled (CFC) audio generator with multi-segment sessions, isochronic pulsing, and waveform visualization."
 readme = "README.md"
 authors = [

@@ -59,6 +59,9 @@ def _check_range(
 @dataclass(frozen=True)
 class SegmentConfig:
     duration: float = 300.0
+    # Crossfade applied at the head of THIS segment (transition from the
+    # previous one). None falls back to the session-level crossfade_time.
+    crossfade_time: float | None = None
     carrier_freq: float = 216.0
     beat_freq: float = 10.0
     low_mode: str = "binaural"
@@ -86,6 +89,8 @@ class SegmentConfig:
 
     def __post_init__(self) -> None:
         _check_range("duration", self.duration, 0.0, low_inclusive=False)
+        if self.crossfade_time is not None:
+            _check_range("crossfade_time", self.crossfade_time, 0.0)
         _check_range("carrier_freq", self.carrier_freq, 0.0)
         _check_range("beat_freq", self.beat_freq, 0.0)
         _check_range("high_carrier_freq", self.high_carrier_freq, 0.0)
@@ -249,6 +254,15 @@ class SessionConfig:
     def segment_labels(self) -> tuple[str, ...]:
         return tuple(
             segment.desc or f"seg {i}" for i, segment in enumerate(self.segments)
+        )
+
+    def effective_crossfade_time(self, segment: SegmentConfig) -> float:
+        """Each segment owns the crossfade into itself; None defers to the
+        session-level default (CLI flag / file value / builtin)."""
+        return (
+            segment.crossfade_time
+            if segment.crossfade_time is not None
+            else self.crossfade_time
         )
 
     @classmethod

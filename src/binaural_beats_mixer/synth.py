@@ -164,11 +164,8 @@ def _swept_params(
     prev_segment: SegmentConfig | None,
     chunk_start: int,
     chunk_end: int,
-    crossfade_time: float,
-    sample_rate: int,
+    cross_sample_num: int,
 ) -> SweptParams:
-    cross_sample_num = int(crossfade_time * sample_rate)
-
     # Only allocate a ramp vector when inside the crossfade window
     if (
         prev_segment is not None
@@ -281,11 +278,7 @@ def _plan_transition(
     plan with both segue flags False is a pure parameter sweep. The weights
     are only consumed by segue rendering, but computing them unconditionally
     keeps the plan itself unconditional."""
-    if (
-        prev_segment is None
-        or cross_sample_num <= 0
-        or chunk_start >= cross_sample_num
-    ):
+    if prev_segment is None or cross_sample_num <= 0 or chunk_start >= cross_sample_num:
         return None
 
     fade_out, fade_in = _segue_weights(chunk_start, chunk_end, cross_sample_num)
@@ -318,10 +311,7 @@ def _is_high_audible(
         # final burst is truncated to the segment end), so it cannot keep the
         # layer audible on its own.
         return bool(
-            (
-                not plan.prev_gated
-                and np.any(plan.prev_gains.high * plan.fade_out > 0.0)
-            )
+            (not plan.prev_gated and np.any(plan.prev_gains.high * plan.fade_out > 0.0))
             or np.any(plan.curr_gains.high * plan.fade_in > 0.0)
         )
     return bool(np.any(high_gain > 0.0))
@@ -378,9 +368,7 @@ def _high_burst_gate(
         # than two fades. The ramp-out term also forces 0 at/after the burst
         # end, so no extra mask is needed.
         up = 0.5 * (1.0 - np.cos(np.pi * np.clip(phase / fade, 0.0, 1.0)))
-        down = 0.5 * (
-            1.0 - np.cos(np.pi * np.clip((dur - phase) / fade, 0.0, 1.0))
-        )
+        down = 0.5 * (1.0 - np.cos(np.pi * np.clip((dur - phase) / fade, 0.0, 1.0)))
         return np.minimum(up, down)
     return np.where(phase < dur, 1.0, 0.0)
 
@@ -497,10 +485,15 @@ def _render_chunk_layers(
     crossfade_time: float,
 ) -> tuple[np.ndarray, np.ndarray, float | np.ndarray]:
     n = chunk_end - chunk_start
+    # The crossfade window lives at the head of this segment, so a crossfade
+    # longer than the segment is clamped to it (in samples, avoiding float
+    # truncation at the boundary): the previous side still fades out by the
+    # window's half — inside the segment — and the fade-in completes by the
+    # segment end, so every boundary stays click-free.
+    cross_sample_num = min(int(crossfade_time * sample_rate), segment_length)
     swept = _swept_params(
-        segment, prev_segment, chunk_start, chunk_end, crossfade_time, sample_rate
+        segment, prev_segment, chunk_start, chunk_end, cross_sample_num
     )
-    cross_sample_num = int(crossfade_time * sample_rate)
 
     gains = compute_gains(swept.volume, swept.high_mix_volume, swept.mod_depth)
     plan = _plan_transition(
@@ -668,16 +661,18 @@ def synthesize(
 
     state = PhaseState()
     global_offset = 0
-    cross_sample_num = int(session.crossfade_time * sample_rate)
 
     for i, (segment, segment_length) in enumerate(
         zip(session.segments, segment_lengths)
     ):
         prev_segment = session.segments[i - 1] if i > 0 else None
+        crossfade_time = session.effective_crossfade_time(segment)
+        # Same clamp as the layer window in _render_chunk_layers, so the noise
+        # color blend retires within the segment instead of overflowing past
+        # its end when the crossfade overhangs.
+        cross_sample_num = min(int(crossfade_time * sample_rate), segment_length)
         if noise_gen is not None:
-            transition_noise_color(
-                noise_gen, prev_segment, segment, session.crossfade_time
-            )
+            transition_noise_color(noise_gen, prev_segment, segment, crossfade_time)
         for chunk_start in range(0, segment_length, chunk_size):
             chunk_end = min(chunk_start + chunk_size, segment_length)
             low_stereo, high_stereo, pink_noise_volume = _render_chunk_layers(
@@ -688,7 +683,7 @@ def synthesize(
                 segment_length,
                 state,
                 sample_rate,
-                session.crossfade_time,
+                crossfade_time,
             )
             chunk = low_stereo + high_stereo
 
@@ -737,6 +732,6 @@ def render_segment_window(
         segment_sample_num,
         PhaseState(),
         session.sample_rate,
-        session.crossfade_time,
+        session.effective_crossfade_time(segment),
     )
     return low_stereo, high_stereo

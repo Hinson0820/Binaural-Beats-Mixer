@@ -54,7 +54,7 @@ segments:
 | `segments` | *(required)* | List of segment mappings (below) |
 | `defaults` | — | Segment field values shared by all segments (same keys as a segment) |
 | `fade_time` | `0.5` s | Raised-cosine fade-in/out at the start and end of the whole session |
-| `crossfade_time` | `30` s | Transition duration at the start of each subsequent segment |
+| `crossfade_time` | `30` s | Default transition duration at the start of each subsequent segment (any segment may override with its own `crossfade_time`) |
 
 Unknown top-level keys are rejected. The `--fade-time` / `--crossfade` CLI
 flags override the file's `fade_time` / `crossfade_time`.
@@ -68,6 +68,7 @@ segment's own fields.
 | Field | CLI flag | Default | Description |
 | -------- | --------- | --------- | ------------- |
 | `duration` | `-d` | *(required)* | Segment length in seconds |
+| `crossfade_time` | — | `null` | Crossfade duration at the start of **this** segment (transition from the previous one); `null` = session-level `crossfade_time`. Clamped to the segment length |
 | `desc` | — | — | Free-text label (defaults to the preset name when a preset is given) |
 | `carrier_freq` | `-c` | `216` | Low-layer center carrier frequency (Hz) |
 | `beat_freq` | `-b` | `10` | Low-layer beat / pulse frequency (Hz) |
@@ -105,6 +106,12 @@ previous segment. Priority, highest first:
 3. The `defaults` block
 4. Built-in defaults
 
+One field has an extra fallback tier: a segment's `crossfade_time`, when
+unset everywhere above, defers to the session-level `crossfade_time` (CLI
+`--crossfade` > file top-level value > `30` s builtin). Note this means
+`defaults: {crossfade_time: ...}` takes precedence over the session-level
+value.
+
 With a session file, the output defaults to `output/<session-stem>.flac`
 (e.g. `output/meditation.flac`) unless `-o` is given.
 
@@ -112,9 +119,13 @@ With a session file, the output defaults to `output/<session-stem>.flac`
 
 ## Segment Transitions
 
-At the start of segment *i* > 0, a `crossfade_time`-second window blends the
-previous segment into the current one. What happens inside the window depends
-on what changes:
+At the start of segment *i* > 0, a crossfade window blends the previous
+segment into the current one. Each segment owns its own crossfade: the window
+length is that segment's `crossfade_time`, falling back to the session-level
+`crossfade_time` when unset, and clamped to the segment's own length (a
+crossfade that overhangs just spans the whole segment, so the previous side
+always finishes fading out inside it — boundaries stay click-free). What
+happens inside the window depends on what changes:
 
 ### Parameter Sweeps
 

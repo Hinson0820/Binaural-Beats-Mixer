@@ -72,6 +72,13 @@ def test_high_burst_validation() -> None:
         )
 
 
+def test_per_segment_crossfade_validation() -> None:
+    SegmentConfig(crossfade_time=None)
+    SegmentConfig(crossfade_time=0.0)
+    with pytest.raises(ValueError, match="crossfade_time"):
+        SegmentConfig(crossfade_time=-0.5)
+
+
 def test_load_validates_and_silences_non_cfc(tmp_path: Path) -> None:
     session_file = tmp_path / "session.json"
     session_file.write_text(
@@ -156,6 +163,31 @@ def test_session_level_fade_and_crossfade(tmp_path: Path) -> None:
     flagged = SessionConfig.load(session_file, fade_time=1.0, crossfade_time=3.0)
     assert flagged.fade_time == 1.0
     assert flagged.crossfade_time == 3.0
+
+
+def test_per_segment_crossfade_precedence(tmp_path: Path) -> None:
+    session_file = tmp_path / "session.yaml"
+    session_file.write_text(
+        yaml.safe_dump(
+            {
+                "crossfade_time": 0.5,
+                "defaults": {"crossfade_time": 2.0},
+                "segments": [
+                    {"duration": 10},
+                    {"duration": 10, "crossfade_time": 1.0},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    session = SessionConfig.load(session_file)
+    assert session.crossfade_time == 0.5
+    # Per-entry beats the defaults block, which beats the session-level value
+    assert session.segments[0].crossfade_time == 2.0
+    assert session.segments[1].crossfade_time == 1.0
+    assert session.effective_crossfade_time(session.segments[0]) == 2.0
+    assert session.effective_crossfade_time(session.segments[1]) == 1.0
 
 
 def test_noise_exponent_aliases(tmp_path: Path) -> None:

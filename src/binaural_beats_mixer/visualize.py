@@ -77,7 +77,10 @@ def plot_visualize(wav_path: str | Path, session: SessionConfig) -> Path | None:
 
     for i, seg in enumerate(segments):
         ax = axes[i]
-        usable_start = min(session.crossfade_time, seg.duration / 2.0) if i > 0 else 0.0
+        # The window picks an unpolluted stretch, so the segment's own
+        # crossfade (which owns its head) decides where "usable" starts.
+        crossfade_time = session.effective_crossfade_time(seg)
+        usable_start = min(crossfade_time, seg.duration / 2.0) if i > 0 else 0.0
         local_center = usable_start + (seg.duration - usable_start) / 2.0
         half_window = 3.0 / (2.0 * max(seg.beat_freq, 0.1))
 
