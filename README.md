@@ -83,6 +83,9 @@ uv run python -m binaural_beats_mixer [-h] [-p PRESET] [-c CARRIER_FREQ] [-b BEA
 | `--low-pulse-shape` | `sine` | Isochronic pulse shape for the low layer: `sine`, `sharp` (sine³), `drum` (decaying hits) |
 | `--high-pulse-shape` | `sine` | Isochronic pulse shape for the high layer (same options; also sets the CFC envelope shape unless `--high-envelope-shape` is given) |
 | `--high-envelope-shape` | — | Shape of the high layer's CFC envelope (same options; defaults to `--high-pulse-shape`) |
+| `--high-burst-period` | off | Gate the high layer into periodic bursts: seconds between burst starts (unset = continuous high layer) |
+| `--high-burst-duration` | `10` s | Audible burst length when burst gating is on |
+| `--high-burst-fade` | `1` s | Raised-cosine fade at each burst edge |
 
 ### Session Options
 

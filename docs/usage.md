@@ -87,6 +87,9 @@ segment's own fields.
 | `low_pulse_shape` | `--low-pulse-shape` | `sine` | Low-layer isochronic pulse shape: `sine`, `sharp` (sine³), `drum` (decaying hits) |
 | `high_pulse_shape` | `--high-pulse-shape` | `sine` | High-layer isochronic pulse shape (same options); also sets the CFC envelope shape unless `high_envelope_shape` is set |
 | `high_envelope_shape` | `--high-envelope-shape` | `null` | Shape of the high layer's CFC envelope (same options); `null` inherits `high_pulse_shape` |
+| `high_burst_period` | `--high-burst-period` | `null` | Gate the high layer into periodic bursts: seconds between burst starts; `null` = off (continuous high layer) |
+| `high_burst_duration` | `--high-burst-duration` | `10` | Audible burst length in seconds when burst gating is on |
+| `high_burst_fade` | `--high-burst-fade` | `1` | Raised-cosine fade at each burst edge, in seconds |
 
 A segment without a high layer (`high_beat_or_freq` unset, `null`, or `0`)
 renders no high layer at all — `high_mix_volume` only takes effect when CFC is
@@ -158,6 +161,24 @@ crossfade instead:
 
 `fade_time` applies a raised-cosine fade-in at the very start of the session
 and fade-out at the very end, independent of segment crossfades.
+
+### High-Layer Burst Gating
+
+Setting `high_burst_period` gates the high layer into periodic bursts: it
+plays for `high_burst_duration` seconds every `high_burst_period` seconds and
+is silent in between, with raised-cosine fades (`high_burst_fade`) at each
+edge — the same window shape as the segue fades. Everything else about the
+high layer is unchanged inside a burst (CFC envelope, iso pulses, loudness),
+and gating works with both `binaural` and `iso` presentation. It applies only
+to the CFC high layer; segments without CFC are unaffected.
+
+Each segment runs its own schedule starting from silence: the first burst
+fades in at the segment start, and a burst that cannot finish before the
+segment ends is faded out to land exactly on the boundary — so burst gating
+never clicks at segment changes, and the gated layer hands over to the next
+segment's schedule from silence. Burst settings snap per segment (they are
+schedule parameters, not waveform parameters). Validation requires
+`high_burst_duration + 2 * high_burst_fade <= high_burst_period`.
 
 ---
 

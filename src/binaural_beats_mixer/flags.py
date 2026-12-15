@@ -179,6 +179,27 @@ def build_parser() -> argparse.ArgumentParser:
         help="Shape of the high layer's CFC envelope (default: --high-pulse-shape)",
     )
     parser.add_argument(
+        "--high-burst-period",
+        dest="high_burst_period",
+        type=float,
+        default=None,
+        help="Gate the high layer into periodic bursts: seconds between burst starts (default: off, continuous high layer)",
+    )
+    parser.add_argument(
+        "--high-burst-duration",
+        dest="high_burst_duration",
+        type=float,
+        default=None,
+        help="Audible burst length in seconds when burst gating is on (default: 10)",
+    )
+    parser.add_argument(
+        "--high-burst-fade",
+        dest="high_burst_fade",
+        type=float,
+        default=None,
+        help="Raised-cosine fade at each burst edge in seconds (default: 1)",
+    )
+    parser.add_argument(
         "--high-iso-depth",
         dest="high_iso_depth",
         type=float,

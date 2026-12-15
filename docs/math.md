@@ -126,6 +126,14 @@ $$w_{\text{out}}(u) = \tfrac{1}{2}\Bigl(1 + \cos\bigl(\pi \min(2u, 1)\bigr)\Bigr
 
 The dying side spans $u \in [0, \tfrac{1}{2})$ and the emerging side $u \in [\tfrac{1}{2}, 1)$; both are exactly zero at the handover, so the transition is click-free by construction. Because clocks and weights depend only on position $u$, segue output is bit-identical across chunk sizes. High-layer beat clocks follow each side's own mode scale during a high-layer segue (binaural reads the half-beat clock, iso pulses at the full rate). Known approximation: during a high-layer segue the dying CFC envelope reads the shared transitioning low-layer beat clock rather than holding its own. Background noise (§7) crossfades its color across the same window when both sides are audible, keeps the old color while fading out, and switches instantly when the other side is silent.
 
+### Burst gating (high layer)
+
+With `high_burst_period` $P$ set, the high-layer gain is additionally multiplied by a periodic gate. For burst duration $D$ and fade $F$ (with $D + 2F \le P$), writing $u = t - kP$ for the position inside the current period ($k = \lfloor t/P \rfloor$):
+
+$$g(t) = \min\Bigl(\tfrac{1}{2}\bigl(1 - \cos\tfrac{\pi u}{F}\bigr),\; \tfrac{1}{2}\bigl(1 - \cos\tfrac{\pi (D - u)}{F}\bigr)\Bigr)$$
+
+The $\min$ of a raised-cosine ramp-in and ramp-out is 1 in the burst body, gives the familiar half-window shape at both edges (reducing to a square gate when $F = 0$), and is exactly 0 outside $[0, D)$. Chunks entirely between bursts are skipped, so the high clocks freeze there just as they do when the layer is silent. Each segment runs its own schedule from silence, and the final burst of a segment is truncated ($D$ shortened to the remaining time) so the gate reaches exactly 0 at the segment boundary — burst gating never clicks at segment changes, and the gated layer hands over to the next segment's schedule from silence. The gate depends only on sample position, so gated output is bit-identical across chunk sizes.
+
 ---
 
 ## 9. Harmonic Relationship Between `beat_freq` and `high_beat_or_freq`

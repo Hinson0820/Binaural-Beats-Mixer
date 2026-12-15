@@ -10,8 +10,8 @@ from binaural_beats_mixer import main as main_module
 from binaural_beats_mixer.audio_io import read_audio, write_audio
 from binaural_beats_mixer.main import main
 from binaural_beats_mixer.models import SegmentConfig, SessionConfig
+from binaural_beats_mixer.noise import PinkNoiseGenerator
 from binaural_beats_mixer.synth import (
-    PinkNoiseGenerator,
     render_segment_window,
     synthesize,
 )
@@ -729,6 +729,149 @@ def test_inert_shape_change_does_not_dip_the_layer() -> None:
         hsteady_session, segment_index=0, segment_start=10584, segment_end=11466
     )
     assert np.allclose(hi_mid, hi_ref)
+
+
+def _burst_render(**overrides: Any) -> np.ndarray:
+    # high_mix_volume=1.0 zeroes the low layer's mix, so the full-mix render
+    # isolates the (gated) high layer.
+    seg = SegmentConfig(
+        duration=6.0,
+        beat_freq=6.0,
+        high_beat_or_freq=40.0,
+        high_mode="binaural",
+        high_carrier_freq=800.0,
+        high_mix_volume=1.0,
+        volume=0.5,
+        **overrides,
+    )
+    session = SessionConfig(segments=(seg,), fade_time=0.0, crossfade_time=0.0)
+    return _render_all(session, chunk_size=44100)
+
+
+def _window_rms(audio: np.ndarray, sample_rate: int, lo: float, hi: float) -> float:
+    return float(
+        np.sqrt(np.mean(audio[int(lo * sample_rate):int(hi * sample_rate)] ** 2))
+    )
+
+
+def test_high_burst_gate_shapes() -> None:
+    # P=2 s, D=1 s, F=0.25 s: bursts at [0, 1] and [2, 3]. Comparing against
+    # an ungated render at the same absolute times cancels the CFC envelope,
+    # so the RMS ratios track the gate directly.
+    gated = _burst_render(
+        high_burst_period=2.0, high_burst_duration=1.0, high_burst_fade=0.25
+    )
+    continuous = _burst_render()
+    sr = 44100
+
+    # Ramp midpoint (t = 0.125 s): gate = 0.5 -> amplitude ratio 0.5
+    mid = _window_rms(gated, sr, 0.12, 0.13) / _window_rms(continuous, sr, 0.12, 0.13)
+    assert 0.35 < mid < 0.65
+
+    # Burst bodies: full level, on both the first and the second burst
+    assert _window_rms(gated, sr, 0.4, 0.6) > _window_rms(continuous, sr, 0.4, 0.6) * 0.9
+    assert _window_rms(gated, sr, 2.4, 2.6) > _window_rms(continuous, sr, 2.4, 2.6) * 0.9
+
+    # Between bursts: silent
+    assert _window_rms(gated, sr, 1.45, 1.55) < _window_rms(continuous, sr, 1.45, 1.55) * 0.05
+
+
+def test_high_burst_truncates_to_segment_end() -> None:
+    # P=0.9, D=0.8, F=0.05: bursts at [0, 0.8] and [0.9, 1.7), but the segment
+    # is 1.0 s long, so the final burst is truncated to [0.9, 1.0] with its
+    # fade-out landing exactly on the boundary instead of hard-cutting.
+    seg = SegmentConfig(
+        duration=1.0,
+        beat_freq=6.0,
+        high_beat_or_freq=40.0,
+        high_mode="binaural",
+        high_carrier_freq=800.0,
+        high_mix_volume=1.0,
+        volume=0.5,
+        high_burst_period=0.9,
+        high_burst_duration=0.8,
+        high_burst_fade=0.05,
+    )
+    session = SessionConfig(segments=(seg,), fade_time=0.0, crossfade_time=0.0)
+    high = _render_all(session, chunk_size=44100)[:, 0] + _render_all(
+        session, chunk_size=44100
+    )[:, 1]
+    sr = session.sample_rate
+
+    # The schedule starts from silence: the first burst ramps in from 0.
+    assert _window_rms(high, sr, 0.0, 0.004) < _window_rms(high, sr, 0.4, 0.5) * 0.2
+
+    # The truncated burst still reaches full level mid-burst...
+    assert _window_rms(high, sr, 0.93, 0.97) > 0.0
+    # ...and the gate is 0 exactly at the segment boundary.
+    assert _window_rms(high, sr, 0.998, 1.0) < _window_rms(high, sr, 0.93, 0.97) * 0.05
+
+
+def test_high_burst_gating_is_chunk_size_invariant() -> None:
+    seg = SegmentConfig(
+        duration=6.0,
+        beat_freq=6.0,
+        high_beat_or_freq=40.0,
+        high_mode="iso",
+        high_carrier_freq=800.0,
+        high_mix_volume=0.5,
+        volume=0.5,
+        high_burst_period=2.0,
+        high_burst_duration=1.0,
+        high_burst_fade=0.25,
+    )
+    session = SessionConfig(segments=(seg,), fade_time=0.0, crossfade_time=0.0)
+    merged = _render_all(session, chunk_size=44100)
+    split = _render_all(session, chunk_size=1102)  # awkward size crossing burst edges
+    assert np.allclose(merged, split)
+
+
+def test_high_burst_hands_over_silently_across_segments() -> None:
+    # Both segments are burst-gated and the high layer changes mode (segue):
+    # the previous side ends at gate 0, the next schedule starts from silence,
+    # so the high layer is silent around the boundary and ramps in after it.
+    first = SegmentConfig(
+        duration=2.0,
+        beat_freq=6.0,
+        high_beat_or_freq=40.0,
+        high_mode="binaural",
+        high_carrier_freq=800.0,
+        high_mix_volume=1.0,
+        volume=0.5,
+        high_burst_period=2.0,
+        high_burst_duration=1.0,
+        high_burst_fade=0.25,
+    )
+    second = SegmentConfig(
+        duration=2.0,
+        beat_freq=6.0,
+        high_beat_or_freq=40.0,
+        high_mode="iso",
+        high_carrier_freq=1200.0,
+        high_mix_volume=1.0,
+        volume=0.5,
+        high_burst_period=2.0,
+        high_burst_duration=1.0,
+        high_burst_fade=0.25,
+    )
+    session = SessionConfig(
+        segments=(first, second), fade_time=0.0, crossfade_time=0.5
+    )
+    high = _render_all(session, chunk_size=44100)[:, 0] + _render_all(
+        session, chunk_size=44100
+    )[:, 1]
+    sr = session.sample_rate
+
+    # Boundary at t = 2.0 s: silent from both sides.
+    assert _window_rms(high, sr, 1.95, 2.05) < _window_rms(high, sr, 0.4, 0.6) * 0.1
+
+    # The second segment's first burst ramps in and reaches full level.
+    assert _window_rms(high, sr, 2.4, 2.6) > 0.0
+
+    # Chunk invariance through the segue + gating path.
+    merged = _render_all(session, chunk_size=44100)
+    split = _render_all(session, chunk_size=22050)
+    assert np.allclose(merged, split)
 
 
 def test_segue_is_chunk_size_invariant() -> None:

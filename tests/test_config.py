@@ -51,6 +51,27 @@ def test_high_envelope_shape_falls_back_to_pulse_shape() -> None:
     )
 
 
+def test_high_burst_validation() -> None:
+    # Inert defaults (no period set) are always valid
+    SegmentConfig()
+
+    with pytest.raises(ValueError, match="high_burst_period"):
+        SegmentConfig(high_burst_period=0.0)
+    with pytest.raises(ValueError, match="high_burst_duration"):
+        SegmentConfig(high_burst_duration=0.0)
+    with pytest.raises(ValueError, match="high_burst_fade"):
+        SegmentConfig(high_burst_fade=-0.5)
+
+    # duration + 2 * fade must fit within the period
+    SegmentConfig(
+        high_burst_period=10.0, high_burst_duration=8.0, high_burst_fade=1.0
+    )
+    with pytest.raises(ValueError, match=r"high_burst_duration \+ 2"):
+        SegmentConfig(
+            high_burst_period=10.0, high_burst_duration=9.0, high_burst_fade=1.0
+        )
+
+
 def test_load_validates_and_silences_non_cfc(tmp_path: Path) -> None:
     session_file = tmp_path / "session.json"
     session_file.write_text(

@@ -78,6 +78,9 @@ class SegmentConfig:
     low_pulse_shape: str = "sine"
     high_pulse_shape: str = "sine"
     high_envelope_shape: str | None = None
+    high_burst_period: float | None = None
+    high_burst_duration: float = 10.0
+    high_burst_fade: float = 1.0
 
     desc: str | None = None
 
@@ -99,6 +102,19 @@ class SegmentConfig:
         _check_range("phase_offset", self.phase_offset, 0.0, 360.0)
         _check_range("pink_noise_volume", self.pink_noise_volume, 0.0, 1.0)
         _check_range("noise_exponent", self.noise_exponent, 0.0, 3.0)
+        if self.high_burst_period is not None:
+            _check_range(
+                "high_burst_period", self.high_burst_period, 0.0, low_inclusive=False
+            )
+            _check_range(
+                "high_burst_duration + 2 * high_burst_fade",
+                self.high_burst_duration + 2.0 * self.high_burst_fade,
+                high_value=self.high_burst_period,
+            )
+        _check_range(
+            "high_burst_duration", self.high_burst_duration, 0.0, low_inclusive=False
+        )
+        _check_range("high_burst_fade", self.high_burst_fade, 0.0)
 
         if self.low_mode not in VALID_MODES:
             raise ValueError(
@@ -172,6 +188,11 @@ class SegmentConfig:
             label += ")"
             if self.pink_noise_volume > 0:
                 label += f" + {self.noise_name} noise ({self.pink_noise_volume})"
+            if self.high_burst_period is not None:
+                label += (
+                    f" + bursts ({self.high_burst_duration:g}s"
+                    f"/{self.high_burst_period:g}s)"
+                )
         return label
 
     @property
