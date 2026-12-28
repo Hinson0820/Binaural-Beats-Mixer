@@ -188,6 +188,28 @@ uv run python -m binaural_beats_mixer -p theta -d 600 --high-freq 40 --high-mode
 uv run python -m binaural_beats_mixer --session-file sessions/meditation.yaml --visualize
 ```
 
+### Save tone metadata alongside a recording
+
+To compare the frequencies of simple presets without rendering audio, use
+the optional [SSTIM](https://w3id.org/sstim) exporter. It uses the mixer's
+`SegmentConfig.resolve` to apply the same preset defaults and overrides.
+
+```sh
+uv run --with sstim==0.5.1 python scripts/export_sstim.py alpha.ttl -p alpha -d 600 --base https://example.org/stimuli/alpha/
+uv run --with sstim==0.5.1 python scripts/export_sstim.py pulses.ttl -p theta -c 200 --low-mode iso --base https://example.org/stimuli/pulses/
+```
+
+The first file links the left (211 Hz) and right (221 Hz) tones to one
+10 Hz binaural beat. The second describes a 6 Hz amplitude modulation on
+a 200 Hz carrier. Use a unique base URL you control for each stimulus.
+The script downloads the pinned validation rules on first use and checks
+the metadata before creating a new Turtle file.
+
+This covers a single binaural or sinusoidally pulsed layer. CFC presets
+are rejected. Keep the original mixer settings for fades, levels, pulse
+depth and any other rendering details. The file describes the configured
+frequencies and duration, without claiming a measured playback level.
+
 ---
 
 ## Documentation
